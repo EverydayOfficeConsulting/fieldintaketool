@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Field Intake Portal</title>
+    <style>
+        :root { --brand: #2d5a27; --bg: #f4f4f9; }
+        body { font-family: sans-serif; background: var(--bg); padding: 10px; margin: 0; display: flex; justify-content: center; }
+        .card { background: white; padding: 20px; border-radius: 12px; border: 3px solid var(--brand); max-width: 450px; width: 100%; box-shadow: 0 4px 15px rgba(0,0,0,0.1); }
+        h1 { margin: 0 0 5px; font-size: 1.5rem; text-align: center; }
+        .sub { font-size: 0.75rem; color: #666; text-align: center; margin-bottom: 20px; text-transform: uppercase; letter-spacing: 1px; }
+        
+        label { display: block; font-weight: bold; font-size: 0.7rem; color: #444; margin-bottom: 5px; text-transform: uppercase; }
+        input, select, textarea { width: 100%; padding: 12px; margin-bottom: 15px; border: 1px solid #ddd; border-radius: 8px; font-size: 1rem; box-sizing: border-box; }
+        
+        .item-row { background: #f9f9f9; padding: 10px; border-radius: 8px; border-left: 4px solid var(--brand); margin-bottom: 10px; position: relative; }
+        .remove-btn { position: absolute; top: 5px; right: 5px; color: red; border: none; background: none; font-weight: bold; cursor: pointer; }
+        
+        .btn { border: none; padding: 15px; border-radius: 8px; width: 100%; font-weight: bold; cursor: pointer; font-size: 0.9rem; margin-top: 10px; }
+        .btn-green { background: var(--brand); color: white; }
+        .btn-outline { background: white; border: 2px solid var(--brand); color: var(--brand); }
+    </style>
+</head>
+<body>
+
+<div class="card">
+    <h1>Field Intake Portal</h1>
+    <div class="sub">Send Job Data to Office</div>
+
+    <label>Customer Name</label>
+    <input type="text" id="custName" placeholder="Enter Name">
+
+    <label>Job Reference / PO #</label>
+    <input type="text" id="jobRef" placeholder="e.g. 1001">
+
+    <div id="itemsList"></div>
+    <button class="btn btn-outline" onclick="addItem()">+ ADD SERVICE/ITEM</button>
+
+    <label style="margin-top:20px;">Job Notes / Site Conditions</label>
+    <textarea id="notes" rows="3" placeholder="Additional info for the office..."></textarea>
+
+    <button class="btn btn-green" onclick="submitToOffice()">SUBMIT TO OFFICE</button>
+</div>
+
+<script>
+    // This should be the same list as your master inventory
+    const INVENTORY = [
+        { name: "Service Call - Standard", price: 95.00 },
+        { name: "Labor - Hourly", price: 75.00 },
+        { name: "Emergency Response", price: 175.00 },
+        { name: "PEX Repair Kit", price: 45.00 }
+    ];
+
+    function addItem() {
+        const container = document.getElementById('itemsList');
+        const div = document.createElement('div');
+        div.className = 'item-row';
+        let options = INVENTORY.map((item, i) => `<option value="${i}">${item.name}</option>`).join('');
+        
+        div.innerHTML = `
+            <button class="remove-btn" onclick="this.parentElement.remove()">✕</button>
+            <label>Select Service</label>
+            <select class="item-sel">${options}</select>
+            <label>Quantity</label>
+            <input type="number" class="qty-inp" value="1" step="0.25">
+        `;
+        container.appendChild(div);
+    }
+
+    function submitToOffice() {
+        const name = document.getElementById('custName').value;
+        const ref = document.getElementById('jobRef').value;
+        const notes = document.getElementById('notes').value;
+        const sels = document.querySelectorAll('.item-sel');
+        const qtys = document.querySelectorAll('.qty-inp');
+
+        if (!name) { alert("Please enter a Customer Name"); return; }
+
+        let itemSummary = "";
+        let csvString = "*InvoiceNo,*Customer,Item,Quantity,Rate\n";
+
+        sels.forEach((s, i) => {
+            const item = INVENTORY[s.value];
+            const qty = qtys[i].value;
+            itemSummary += `- ${item.name} (Qty: ${qty})\n`;
+            csvString += `${ref},${name},"${item.name}",${qty},${item.price}\n`;
+        });
+
+        const body = `JOB SUBMISSION\n\nCustomer: ${name}\nRef: ${ref}\n\nITEMS:\n${itemSummary}\n\nNOTES:\n${notes}\n\n--- CSV DATA FOR IMPORT ---\n${csvString}`;
+        
+        // This opens the contractor's email app with everything pre-filled
+        const mailtoLink = `mailto:admin@yourcompany.ca?subject=Job Submission: ${name}&body=${encodeURIComponent(body)}`;
+        window.location.href = mailtoLink;
+    }
+</script>
+</body>
+</html>
